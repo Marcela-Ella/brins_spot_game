@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>BLIND SPOT – Fase 1: Tutorial</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #gameContainer { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; }
+        .viewport { width: 100%; height: 50%; position: relative; overflow: hidden; }
+        .viewport-label { position: absolute; top: 8px; left: 8px; color: rgba(255, 255, 255, 0.7); font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; z-index: 10; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+        .status-display { position: absolute; top: 8px; right: 8px; color: #fff; font-size: 11px; z-index: 10; text-align: right; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+        canvas { width: 100%; height: 100%; display: block; }
+        #driverViewport { border-bottom: 2px solid #333; }
+        #cyclistViewport { position: relative; }
+        .danger-border { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 20; opacity: 0; }
+        .danger-border.active { animation: pulseBorder 0.3s ease-in-out infinite alternate; }
+        @keyframes pulseBorder { from { box-shadow: inset 0 0 30px rgba(255, 0, 0, 0.6); opacity: 0.7; } to { box-shadow: inset 0 0 50px rgba(255, 0, 0, 0.9); opacity: 1; } }
+        .warning-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ff3333; font-size: 18px; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.9); z-index: 25; opacity: 0; pointer-events: none; text-align: center; width: 90%; }
+        .warning-text.active { opacity: 1; animation: pulseText 0.5s ease-in-out infinite alternate; }
+        @keyframes pulseText { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.1); } }
+        .danger-timer { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); width: 200px; height: 20px; background: rgba(0,0,0,0.5); border: 2px solid #666; border-radius: 10px; overflow: hidden; z-index: 25; }
+        .danger-timer-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff6600, #ff0000); transition: width 0.1s linear; }
+        .danger-timer-label { position: absolute; bottom: 85px; left: 50%; transform: translateX(-50%); color: #ff6666; font-size: 11px; z-index: 25; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+        
+        /* Driver message when cyclist disappears */
+        .driver-message { position: absolute; bottom: 25%; left: 50%; transform: translateX(-50%); background: rgba(255,50,50,0.9); color: #fff; padding: 8px 15px; border-radius: 8px; font-size: 12px; font-weight: bold; z-index: 15; opacity: 0; transition: opacity 0.3s; text-align: center; max-width: 90%; }
+        .driver-message.active { opacity: 1; }
+        
+        /* Tutorial Overlay */
+        #tutorialOverlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.95); display: flex; flex-direction: column; justify-content: flex-start; align-items: center; z-index: 200; color: #fff; text-align: center; padding: 15px; overflow-y: auto; }
+        .tutorial-page { display: none; flex-direction: column; align-items: center; max-width: 500px; width: 100%; }
+        .tutorial-page.active { display: flex; }
+        .tutorial-page h1 { font-size: 22px; margin-bottom: 8px; color: #ff6600; }
+        .tutorial-page h2 { font-size: 16px; margin-bottom: 15px; color: #aaa; font-weight: normal; }
+        .tutorial-page p { font-size: 13px; line-height: 1.6; color: #ccc; margin-bottom: 12px; text-align: left; }
+        .tutorial-page .highlight { color: #ffcc00; font-weight: bold; }
+        .tutorial-page .danger { color: #ff6666; }
+        .tutorial-page .success { color: #66ff66; }
+        .tutorial-nav { margin-top: 20px; display: flex; gap: 15px; }
+        .tutorial-btn { background: #333; border: 2px solid #555; color: #fff; padding: 10px 25px; border-radius: 8px; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+        .tutorial-btn:hover { background: #444; border-color: #777; }
+        .tutorial-btn.primary { background: #ff6600; border-color: #ff8833; }
+        .tutorial-btn.primary:hover { background: #ff8833; }
+        .tutorial-dots { display: flex; gap: 8px; margin-top: 15px; }
+        .tutorial-dot { width: 10px; height: 10px; border-radius: 50%; background: #444; }
+        .tutorial-dot.active { background: #ff6600; }
+        .blind-spot-diagram { width: 100%; max-width: 280px; height: 200px; background: #222; border-radius: 10px; margin: 15px 0; position: relative; border: 2px solid #444; }
+        .controls-list { text-align: left; width: 100%; background: #222; padding: 12px; border-radius: 8px; margin: 10px 0; }
+        .controls-list p { margin-bottom: 8px; font-size: 12px; }
+        .key { display: inline-block; background: #444; border: 1px solid #666; border-radius: 4px; padding: 3px 8px; margin: 0 3px; font-family: monospace; font-size: 11px; }
+        .objective-box { background: linear-gradient(135deg, #1a3a1a, #0a2a0a); border: 2px solid #33aa33; border-radius: 10px; padding: 15px; margin: 15px 0; width: 100%; }
+        .objective-box h3 { color: #66ff66; margin-bottom: 10px; font-size: 14px; }
+        .objective-box p { color: #aaffaa; font-size: 12px; margin: 0; }
+        .stats-preview { display: flex; justify-content: space-around; width: 100%; margin: 15px 0; }
+        .stat-item { text-align: center; }
+        .stat-item .number { font-size: 24px; font-weight: bold; color: #ff6600; }
+        .stat-item .label { font-size: 10px; color: #888; }
+        
+        /* Main Menu Overlay */
+        #overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.85); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: #fff; text-align: center; padding: 20px; }
+        #overlay h1 { font-size: 28px; margin-bottom: 10px; color: #ff6600; }
+        #overlay h2 { font-size: 18px; margin-bottom: 30px; color: #aaa; font-weight: normal; }
+        #overlay .instructions { font-size: 14px; line-height: 2; color: #ccc; }
+        #overlay .start-prompt { margin-top: 40px; font-size: 20px; color: #00ff00; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+        
+        #countdown { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 80px; font-weight: bold; color: #fff; text-shadow: 4px 4px 8px rgba(0,0,0,0.8); z-index: 90; display: none; }
+        #gameStats { position: absolute; bottom: 10px; left: 10px; color: rgba(255,255,255,0.6); font-size: 10px; z-index: 30; }
+        .result-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: #fff; text-align: center; padding: 20px; }
+        .result-overlay.victory h1 { color: #00ff00; }
+        .result-overlay.defeat h1 { color: #ff3333; }
+        .result-overlay .stats { margin: 20px 0; font-size: 16px; line-height: 1.8; }
+        .result-overlay .message { font-size: 18px; font-style: italic; color: #ffcc00; margin-top: 20px; max-width: 300px; }
+        .result-overlay .restart-prompt { margin-top: 30px; color: #aaa; }
+        #touchControls { display: none; position: absolute; bottom: 10px; left: 0; right: 0; z-index: 50; justify-content: space-between; padding: 0 20px; }
+        .touch-btn { width: 60px; height: 60px; background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.4); border-radius: 50%; color: #fff; font-size: 24px; display: flex; justify-content: center; align-items: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+        .touch-btn:active { background: rgba(255,255,255,0.4); }
+        .touch-group { display: flex; gap: 10px; }
+        @media (pointer: coarse) { #touchControls { display: flex; } }
+        .help-indicator { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); color: #fff; padding: 5px 10px; border-radius: 5px; font-size: 11px; z-index: 30; }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="driverViewport" class="viewport">
+            <div class="viewport-label">VISÃO DO MOTORISTA</div>
+            <div id="driverStatus" class="status-display">Ciclista: <span id="cyclistVisibility">VISÍVEL</span></div>
+            <canvas id="driverCanvas"></canvas>
+            <div id="driverMessage" class="driver-message">👁️ O motorista não consegue te ver!</div>
+        </div>
+        <div id="cyclistViewport" class="viewport">
+            <div class="viewport-label">TELA DO CICLISTA</div>
+            <div id="cyclistStatus" class="status-display"><div>Progresso: <span id="progressDisplay">0%</span></div></div>
+            <canvas id="cyclistCanvas"></canvas>
+            <div id="dangerBorder" class="danger-border"></div>
+            <div id="warningText" class="warning-text">⚠️ VOCÊ ESTÁ INVISÍVEL ⚠️</div>
+            <div class="danger-timer-label" id="timerLabel" style="display:none;">TEMPO INVISÍVEL</div>
+            <div class="danger-timer" id="dangerTimerBar" style="display:none;"><div class="danger-timer-fill" id="dangerTimerFill"></div></div>
+            <div id="gameStats"></div>
+            <div class="help-indicator" id="helpIndicator">[H] Ver zonas de risco</div>
+        </div>
+        <div id="countdown"></div>
+        
+        <!-- Tutorial Overlay -->
+        <div id="tutorialOverlay">
+            <!-- Page 1: Context -->
+            <div class="tutorial-page active" id="tutPage1">
+                <h1>🚛 BLIND SPOT 🚴</h1>
+                <h2>Fase 1: Tutorial - O Sumiço</h2>
+                
+                <div class="stats-preview">
+                    <div class="stat-item"><div class="number">+40%</div><div class="label">Aumento de ciclistas<br>nas vias (2019-2024)</div></div>
+                    <div class="stat-item"><div class="number">73%</div><div class="label">Acidentes envolvem<br>veículos grandes</div></div>
+                </div>
+                
+                <h2 style="color: #ff6666; margin: 15px 0 10px 0; font-weight: bold;">A realidade trágica nas ruas do mundo</h2>
+                
+                <p>O uso de <span class="highlight">bicicletas elétricas e patinetes</span> cresce rapidamente nas cidades, trazendo benefícios de mobilidade, mas também um <span class="danger">aumento preocupante de acidentes graves e fatais</span>, especialmente quando ciclistas dividem a rua com veículos grandes e motorizados.</p>
+                
+                <p>Estudos médicos mostram que colisões entre e-bikes e veículos motorizados resultam em <span class="danger">lesões mais graves e maior risco de morte</span>. Médicos de emergência relatam um aumento desses acidentes entre <span class="highlight">crianças e adolescentes</span>, muitas vezes sem capacete ou sem compreender os riscos do trânsito compartilhado.</p>
+                
+                <p>Crianças e adolescentes muitas vezes começam a usar bicicletas e e-bikes <span class="danger">antes de aprender, na prática, como funciona o trânsito</span>. Sem orientação adequada, têm dificuldade para identificar <span class="highlight">zonas de risco, pontos cegos</span>, entender onde o motorista não vê e como agir em cruzamentos.</p>
+                
+                <p style="margin-top: 15px; padding: 10px; background: rgba(255,102,102,0.2); border-radius: 8px; border-left: 3px solid #ff6666;">No trânsito, <span class="danger">decisões mal informadas e riscos invisíveis podem ser fatais</span>.<br><span class="success">Conhecimento salva vidas</span> — e é isso que este jogo pretende ensinar.</p>
+                
+                <div class="tutorial-nav">
+                    <button class="tutorial-btn primary" onclick="nextTutorialPage()">Entendi → </button>
+                </div>
+                <div class="tutorial-dots"><div class="tutorial-dot active"></div><div class="tutorial-dot"></div><div class="tutorial-dot"></div><div class="tutorial-dot"></div></div>
+            </div>
+            
+            <!-- Page 2: Blind Spots -->
+            <div class="tutorial-page" id="tutPage2">
+                <h1>👁️ Conhecendo os Pontos Cegos</h1>
+                <h2>Veja como o perigo se forma</h2>
+                
+                <p style="margin-bottom: 8px;">Mesmo quando o motorista está atento, há áreas ao redor de carros e caminhões que ele <span class="danger">não consegue ver</span>. Esses espaços são chamados de <span class="highlight">pontos cegos</span>.</p>
+                
+                <p style="margin-bottom: 12px;">Para ciclistas e pedestres, isso pode ser <span class="danger">fatal</span>, especialmente perto de caminhões, onde essas áreas são maiores.</p>
+                
+                <div class="blind-spot-diagram" style="background: #f8f9fa; border-radius: 4px; padding: 5px;">
+                    <canvas id="diagramCanvas" width="320" height="240"></canvas>
+                </div>
+                
+                <div style="text-align: left; width: 100%;">
+                    <p><span style="color: #ff4444;">🔴 A — Ponto cego frontal</span><br>
+                    <span style="font-size: 12px; color: #bbb;">Área extensa à frente da cabine. Pode parecer contraintuitivo, mas mesmo estando diretamente à frente do caminhão, o motorista <span class="danger">não vê nada</span> nessa região.</span></p>
+                    
+                    <p><span style="color: #ffcc00;">🟡 B — Ponto cego esquerdo</span><br>
+                    <span style="font-size: 12px; color: #bbb;">Área lateral esquerda do caminhão. Menor que o ponto cego direito, mas ainda perigosa, especialmente durante manobras.</span></p>
+                    
+                    <p><span style="color: #ff4444;">🔴 C — Ponto cego direito</span><br>
+                    <span style="font-size: 12px; color: #bbb;">Área lateral direita — <span class="danger">a maior e mais perigosa</span>. Estende-se por uma grande distância e é extremamente perigosa em curvas à direita.</span></p>
+                    
+                    <p><span style="color: #888;">⚫ D — Ponto cego traseiro</span><br>
+                    <span style="font-size: 12px; color: #bbb;">Área logo atrás do caminhão. Nunca fique parado ali.</span></p>
+                </div>
+                
+                <p style="margin-top: 10px; font-size: 10px; color: #666; font-style: italic;">Baseado em medições reais de pontos cegos de caminhões.</p>
+                
+                <div class="tutorial-nav">
+                    <button class="tutorial-btn" onclick="prevTutorialPage()">← Voltar</button>
+                    <button class="tutorial-btn primary" onclick="nextTutorialPage()">Próximo →</button>
+                </div>
+                <div class="tutorial-dots"><div class="tutorial-dot"></div><div class="tutorial-dot active"></div><div class="tutorial-dot"></div><div class="tutorial-dot"></div></div>
+            </div>
+            
+            <!-- Page 3: Controls -->
+            <div class="tutorial-page" id="tutPage3">
+                <h1>🎮 Controles</h1>
+                <h2>Aprenda a se mover com segurança</h2>
+                
+                <div class="controls-list">
+                    <p><span class="key">←</span> <span class="key">→</span> Mover para os lados</p>
+                    <p><span class="key">↑</span> Acelerar (segure para sprint)</p>
+                    <p><span class="key">↓</span> Frear</p>
+                    <p><span class="key">H</span> Destacar pontos cegos (ajuda visual)</p>
+                    <p><span class="key">R</span> Reiniciar fase</p>
+                </div>
+                
+                <p>A tela está dividida em duas visões:</p>
+                <p><span class="highlight">TOPO:</span> O que o <span class="highlight">motorista</span> vê (primeira pessoa)</p>
+                <p><span class="highlight">BAIXO:</span> Visão aérea onde <span class="highlight">você</span> está (top-down)</p>
+                
+                <p>Observe como quando você entra num ponto cego, <span class="danger">você desaparece</span> da visão do motorista!</p>
+                
+                <div class="tutorial-nav">
+                    <button class="tutorial-btn" onclick="prevTutorialPage()">← Voltar</button>
+                    <button class="tutorial-btn primary" onclick="nextTutorialPage()">Próximo →</button>
+                </div>
+                <div class="tutorial-dots"><div class="tutorial-dot"></div><div class="tutorial-dot"></div><div class="tutorial-dot active"></div><div class="tutorial-dot"></div></div>
+            </div>
+            
+            <!-- Page 4: Objective -->
+            <div class="tutorial-page" id="tutPage4">
+                <h1>🎯 Objetivo</h1>
+                <h2>Chegue ao destino com segurança</h2>
+                
+                <div class="objective-box">
+                    <h3>🏁 MISSÃO</h3>
+                    <p>Você e o caminhoneiro devem chegar aos seus destinos <span class="success">sem acidentes</span> e em <span class="success">segurança</span>, preservando a sua vida.</p>
+                </div>
+                
+                <p><span class="danger">⚠️ GAME OVER se:</span></p>
+                <p>• Ficar <span class="danger">3 segundos acumulados</span> em pontos cegos</p>
+                <p>• <span class="danger">Colidir</span> com o caminhão ou outros veículos</p>
+                
+                <p><span class="success">✅ VITÓRIA se:</span></p>
+                <p>• Cruzar a linha de chegada <span class="success">sem acidentes</span></p>
+                
+                <p style="margin-top: 15px; font-style: italic; color: #888;">Dica: Pressione <span class="key">H</span> para ver os pontos cegos durante o jogo!</p>
+                
+                <div class="tutorial-nav">
+                    <button class="tutorial-btn" onclick="prevTutorialPage()">← Voltar</button>
+                    <button class="tutorial-btn primary" onclick="startGame()">🚀 COMEÇAR!</button>
+                </div>
+                <div class="tutorial-dots"><div class="tutorial-dot"></div><div class="tutorial-dot"></div><div class="tutorial-dot"></div><div class="tutorial-dot active"></div></div>
+            </div>
+        </div>
+        
+        <!-- Game Menu (hidden initially) -->
+        <div id="overlay">
+            <h1>🚛 BLIND SPOT 🚴</h1>
+            <h2>Fase 1: Tutorial</h2>
+            <div class="instructions">
+                <p><span class="key">←</span> <span class="key">→</span> Mover ciclista</p>
+                <p><span class="key">↑</span> Acelerar <span class="key">↓</span> Frear</p>
+                <p><span class="key">H</span> Destacar pontos cegos</p>
+                <p><span class="key">R</span> Reiniciar</p>
+            </div>
+            <div class="start-prompt">Pressione <span class="key">ENTER</span> para iniciar</div>
+        </div>
+        
+        <div id="touchControls">
+            <div class="touch-group"><button class="touch-btn" id="btnLeft">◀</button><button class="touch-btn" id="btnRight">▶</button></div>
+            <div class="touch-group"><button class="touch-btn" id="btnBrake">▼</button><button class="touch-btn" id="btnAccel">▲</button></div>
+        </div>
+    </div>
+
+    <script>
+    // Tutorial navigation
+    let currentTutPage = 1;
+    const totalTutPages = 4;
+    
+    function nextTutorialPage() {
+        if (currentTutPage < totalTutPages) {
+            document.getElementById('tutPage' + currentTutPage).classList.remove('active');
+            currentTutPage++;
+            document.getElementById('tutPage' + currentTutPage).classList.add('active');
+            if (currentTutPage === 2) drawBlindSpotDiagram();
+        }
+    }
+    
+    function prevTutorialPage() {
+        if (currentTutPage > 1) {
+            document.getElementById('tutPage' + currentTutPage).classList.remove('active');
+            currentTutPage--;
+            document.getElementById('tutPage' + currentTutPage).classList.add('active');
+        }
+    }
+    
+    function drawBlindSpotDiagram() {
+        const canvas = document.getElementById('diagramCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        
+        // Dark background like original
+        ctx.fillStyle = '#2a2a2a';
+        ctx.fillRect(0, 0, w, h);
+        
+        // Scale for the 1024x1024 coordinate system to fit canvas
+        const scale = Math.min(w / 1024, h / 1024) * 0.95;
+        const offsetX = w / 2;
+        const offsetY = h / 2;
+        
+        // Convert coordinates from original 1024x1024 system
+        const convert = (cx, cy) => {
+            return [
+                offsetX + (cx - 504) * scale,
+                offsetY + (cy - 520.5) * scale
+            ];
+        };
+        
+        // Draw polygon helper
+        const drawPoly = (points, color) => {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            const p0 = convert(points[0][0], points[0][1]);
+            ctx.moveTo(p0[0], p0[1]);
+            for (let i = 1; i < points.length; i++) {
+                const p = convert(points[i][0], points[i][1]);
+                ctx.lineTo(p[0], p[1]);
+            }
+            ctx.closePath();
+            ctx.fill();
+        };
+        
+        ctx.globalAlpha = 0.7;
+        
+        // FRENTE - Front blind spot (bat wing shape) - RED
+        const frontPoly = [[281,158],[133,74],[183,65],[846,66],[896,78],[623,142],[671,174],[598,288],[559,254],[481,252],[359,291]];
+        drawPoly(frontPoly, '#cc2222');
+        
+        // B - Left side triangle - darker red/orange
+        const leftPoly = [[146,415],[344,340],[223,683]];
+        drawPoly(leftPoly, '#aa3333');
+        
+        // C - Right side triangle (LARGER - most dangerous!) - bright red
+        const rightPoly = [[645,333],[880,403],[794,706]];
+        drawPoly(rightPoly, '#dd2222');
+        
+        // D - Rear rectangle - darker red
+        const rearPoly = [[432,796],[575,793],[578,930],[428,930]];
+        drawPoly(rearPoly, '#993333');
+        
+        ctx.globalAlpha = 1;
+        
+        // Truck body - gray
+        const truckTopLeft = convert(416, 255);
+        const truckSize = [176 * scale, 531 * scale];
+        
+        ctx.fillStyle = '#555';
+        ctx.fillRect(truckTopLeft[0], truckTopLeft[1], truckSize[0], truckSize[1]);
+        ctx.strokeStyle = '#666';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(truckTopLeft[0], truckTopLeft[1], truckSize[0], truckSize[1]);
+        
+        // Cab (top part)
+        ctx.fillStyle = '#666';
+        ctx.fillRect(truckTopLeft[0] + 5, truckTopLeft[1], truckSize[0] - 10, truckSize[1] * 0.12);
+        
+        // Windshield
+        ctx.fillStyle = '#88bbdd';
+        ctx.fillRect(truckTopLeft[0] + 12, truckTopLeft[1] + 3, truckSize[0] - 24, truckSize[1] * 0.06);
+        
+        // Labels - white text
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px Arial';
+        ctx.textAlign = 'center';
+        
+        const frontLabel = convert(504, 120);
+        ctx.fillText('FRENTE', frontLabel[0], frontLabel[1]);
+        
+        const bLabel = convert(200, 500);
+        ctx.fillText('B', bLabel[0], bLabel[1]);
+        
+        const cLabel = convert(820, 500);
+        ctx.fillText('C', cLabel[0], cLabel[1]);
+        
+        const dLabel = convert(504, 870);
+        ctx.fillText('D', dLabel[0], dLabel[1]);
+        
+        // Cyclist indicator "você"
+        const cyclistPos = convert(750, 520);
+        ctx.fillStyle = '#ff6600';
+        ctx.beginPath();
+        ctx.arc(cyclistPos[0], cyclistPos[1], 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '9px Arial';
+        ctx.fillText('você', cyclistPos[0], cyclistPos[1] + 14);
+        
+        // Legend at bottom
+        ctx.font = '8px Arial';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#dd2222';
+        ctx.fillRect(8, h - 14, 8, 8);
+        ctx.fillStyle = '#ccc';
+        ctx.fillText('= Zona C (+ perigosa)', 20, h - 7);
+    }
+    
+    function startGame() {
+        document.getElementById('tutorialOverlay').style.display = 'none';
+        document.getElementById('overlay').style.display = 'flex';
+    }
+
+    // Polyfill for roundRect in case it's not supported
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+            if (typeof r === 'number') {
+                r = {tl: r, tr: r, br: r, bl: r};
+            } else if (Array.isArray(r)) {
+                r = {tl: r[0] || 0, tr: r[1] || 0, br: r[2] || 0, bl: r[3] || 0};
+            } else {
+                r = {tl: 0, tr: 0, br: 0, bl: 0};
+            }
+            this.moveTo(x + r.tl, y);
+            this.lineTo(x + w - r.tr, y);
+            this.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+            this.lineTo(x + w, y + h - r.br);
+            this.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+            this.lineTo(x + r.bl, y + h);
+            this.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+            this.lineTo(x, y + r.tl);
+            this.quadraticCurveTo(x, y, x + r.tl, y);
+            this.closePath();
+            return this;
+        };
+    }
+    
+    // Polyfill for ellipse in case it's not supported
+    if (!CanvasRenderingContext2D.prototype.ellipse) {
+        CanvasRenderingContext2D.prototype.ellipse = function(x, y, rx, ry, rotation, startAngle, endAngle, anticlockwise) {
+            this.save();
+            this.translate(x, y);
+            this.rotate(rotation);
+            this.scale(rx, ry);
+            this.arc(0, 0, 1, startAngle, endAngle, anticlockwise);
+            this.restore();
+        };
+    }
+
+    const CONFIG = {
+        GAME_DURATION: 30, 
+        BASE_SCROLL_SPEED: 100,
+        CYCLIST_LATERAL_SPEED: 180, 
+        CYCLIST_VERTICAL_SPEED: 140,
+        CYCLIST_INERTIA: 0.92, 
+        DANGER_ACCUMULATION_RATE: 1.0, 
+        DANGER_DECAY_RATE: 0.5, 
+        MAX_DANGER_TIME: 3.0,
+        EVENT1_TIME: 8,
+        EVENT2_TIME: 18,
+        EVENT2_END_TIME: 24,
+        WORLD_WIDTH: 400, 
+        ROAD_WIDTH: 200, 
+        LANE_WIDTH: 100, 
+        SIDEWALK_WIDTH: 40,
+        TRUCK_WIDTH: 60, 
+        TRUCK_HEIGHT: 120, 
+        CYCLIST_WIDTH: 16, 
+        CYCLIST_HEIGHT: 30, 
+        NPC_CAR_WIDTH: 45, 
+        NPC_CAR_HEIGHT: 80,
+        NPC_CAR_SPEED: 90
+    };
+
+    const gameState = {
+        phase: 'menu', 
+        time: 0, 
+        dangerTime: 0, 
+        blindSpotExits: 0, 
+        wasInBlindSpot: false, 
+        showHelp: false,
+        countdownValue: 3, 
+        scrollY: 0, 
+        progress: 0, 
+        keys: { left: false, right: false, up: false, down: false },
+        currentTruckSpeed: CONFIG.BASE_SCROLL_SPEED,
+        driverMessageTimer: 0,
+        lastBlindSpotState: false,
+        safetyWarning: null,
+        safetyWarningTimer: 0,
+        lastSafetyWarning: ''
+    };
+
+    const truck = { 
+        x: CONFIG.WORLD_WIDTH/2 - CONFIG.LANE_WIDTH/2, // Start in LEFT lane (x=150)
+        y: 350,
+        width: CONFIG.TRUCK_WIDTH, 
+        height: CONFIG.TRUCK_HEIGHT, 
+        lateralOffset: 0, // 0 = left lane, 100 = right lane
+        turning: false, 
+        turnSignal: false,
+        turnSignalDirection: 'right', // 'left' or 'right'
+        blockedByNpc: false,
+        targetLane: 'left' // Current target: 'left' or 'right'
+    };
+    
+    const cyclist = { 
+        x: CONFIG.WORLD_WIDTH/2 + CONFIG.LANE_WIDTH/2, 
+        y: 380, // Behind the START line, behind the truck
+        width: CONFIG.CYCLIST_WIDTH, 
+        height: CONFIG.CYCLIST_HEIGHT, 
+        vx: 0, 
+        vy: 0 
+    };
+    
+    const npcCar = { 
+        active: false, 
+        x: 0, 
+        y: -100, 
+        width: CONFIG.NPC_CAR_WIDTH, 
+        height: CONFIG.NPC_CAR_HEIGHT,
+        speed: CONFIG.NPC_CAR_SPEED
+    };
+
+    let roadMarkers = [];
+    const MARKER_SPACING = 60;
+    function initRoadMarkers() { 
+        roadMarkers = []; 
+        for (let y = -MARKER_SPACING; y < 600; y += MARKER_SPACING) roadMarkers.push({ y }); 
+    }
+
+    function getBlindSpotPolygons(tcx, tcy) {
+        const hw = CONFIG.TRUCK_WIDTH / 2, hh = CONFIG.TRUCK_HEIGHT / 2;
+        
+        // Coordenadas convertidas do canvas 1024x1024 para o jogo
+        // Canvas original: truck_bbox x=416, y=255, width=176, height=531
+        // Centro do caminhão no canvas: cx=504, cy=520.5
+        // Jogo: truck width=60, height=120
+        // Escala: scaleX = 60/176 = 0.341, scaleY = 120/531 = 0.226
+        
+        const scaleX = CONFIG.TRUCK_WIDTH / 176;
+        const scaleY = CONFIG.TRUCK_HEIGHT / 531;
+        
+        // Função para converter coordenadas do canvas para coordenadas do jogo
+        // Origem no canvas: centro do caminhão (504, 520.5)
+        const convert = (canvasX, canvasY) => {
+            const relX = (canvasX - 504) * scaleX;
+            const relY = (canvasY - 520.5) * scaleY;
+            return [tcx + relX, tcy + relY];
+        };
+        
+        return {
+            // A - Zona frontal côncava - formato "morcego" 
+            // upper_concave_polygon do canvas
+            A: [
+                convert(281, 158),
+                convert(133, 74),
+                convert(183, 65),
+                convert(846, 66),
+                convert(896, 78),
+                convert(623, 142),
+                convert(671, 174),
+                convert(598, 288),
+                convert(559, 254),
+                convert(481, 252),
+                convert(359, 291)
+            ],
+            // B - Lateral esquerda - triângulo
+            // left_triangle do canvas
+            B: [
+                convert(146, 415),
+                convert(344, 340),
+                convert(223, 683)
+            ],
+            // C - Lateral direita - triângulo (maior e mais perigoso)
+            // right_triangle do canvas
+            C: [
+                convert(645, 333),
+                convert(880, 403),
+                convert(794, 706)
+            ],
+            // D - Traseira - quadrado
+            // rear_square do canvas
+            D: [
+                convert(432, 796),
+                convert(575, 793),
+                convert(578, 930),
+                convert(428, 930)
+            ]
+        };
+    }
+
+    function pointInPolygon(px, py, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+            if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+        }
+        return inside;
+    }
+
+    function checkBlindSpot() {
+        const tcx = truck.x + truck.lateralOffset, tcy = truck.y;
+        const spots = getBlindSpotPolygons(tcx, tcy);
+        for (const zone in spots) if (pointInPolygon(cyclist.x, cyclist.y, spots[zone])) return zone;
+        return null;
+    }
+
+    function checkCollision(a, b) {
+        return Math.abs(a.x - b.x) < (a.width + b.width) / 2 && Math.abs(a.y - b.y) < (a.height + b.height) / 2;
+    }
+    
+    // Check if truck would collide with NPC
+    function wouldTruckHitNpc(truckX, truckY) {
+        if (!npcCar.active) return false;
+        const margin = 15;
+        return Math.abs(truckX - npcCar.x) < (CONFIG.TRUCK_WIDTH + npcCar.width) / 2 + margin &&
+               Math.abs(truckY - npcCar.y) < (CONFIG.TRUCK_HEIGHT + npcCar.height) / 2 + margin;
+    }
+
+    const driverCanvas = document.getElementById('driverCanvas');
+    const cyclistCanvas = document.getElementById('cyclistCanvas');
+    const driverCtx = driverCanvas.getContext('2d');
+    const cyclistCtx = cyclistCanvas.getContext('2d');
+
+    function resizeCanvases() {
+        driverCanvas.width = document.getElementById('driverViewport').clientWidth;
+        driverCanvas.height = document.getElementById('driverViewport').clientHeight;
+        cyclistCanvas.width = document.getElementById('cyclistViewport').clientWidth;
+        cyclistCanvas.height = document.getElementById('cyclistViewport').clientHeight;
+    }
+
+    function renderDriverView() {
+        const ctx = driverCtx, w = driverCanvas.width, h = driverCanvas.height;
+        
+        // Dark frame/interior around the windshield
+        ctx.fillStyle = '#3a3f44';
+        ctx.fillRect(0, 0, w, h);
+        
+        // Windshield opening (rounded rectangle shape)
+        const windshieldMargin = 25;
+        const windshieldTop = 35;
+        const windshieldBottom = h * 0.82;
+        const cornerRadius = 25;
+        
+        // Create clipping path for windshield
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(windshieldMargin + cornerRadius, windshieldTop);
+        ctx.lineTo(w - windshieldMargin - cornerRadius, windshieldTop);
+        ctx.quadraticCurveTo(w - windshieldMargin, windshieldTop, w - windshieldMargin, windshieldTop + cornerRadius);
+        ctx.lineTo(w - windshieldMargin, windshieldBottom - cornerRadius);
+        ctx.quadraticCurveTo(w - windshieldMargin, windshieldBottom, w - windshieldMargin - cornerRadius, windshieldBottom);
+        ctx.lineTo(windshieldMargin + cornerRadius, windshieldBottom);
+        ctx.quadraticCurveTo(windshieldMargin, windshieldBottom, windshieldMargin, windshieldBottom - cornerRadius);
+        ctx.lineTo(windshieldMargin, windshieldTop + cornerRadius);
+        ctx.quadraticCurveTo(windshieldMargin, windshieldTop, windshieldMargin + cornerRadius, windshieldTop);
+        ctx.closePath();
+        ctx.clip();
+        
+        // Sky - light blue like reference
+        ctx.fillStyle = '#c8dce8';
+        ctx.fillRect(0, 0, w, h * 0.42);
+        
+        const horizonY = h * 0.42;
+        
+        // Green grass/sides - sage green like reference
+        ctx.fillStyle = '#7d8b7d';
+        ctx.fillRect(0, horizonY, w, h);
+        
+        // Road surface - gray matching reference
+        const roadTop = w * 0.35;
+        const roadBot = w * 1.6;
+        ctx.fillStyle = '#808080';
+        ctx.beginPath();
+        ctx.moveTo(w/2 - roadTop/2, horizonY);
+        ctx.lineTo(w/2 + roadTop/2, horizonY);
+        ctx.lineTo(w/2 + roadBot/2, h);
+        ctx.lineTo(w/2 - roadBot/2, h);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Road edge lines - white solid
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(w/2 - roadTop/2, horizonY);
+        ctx.lineTo(w/2 - roadBot/2 + 80, h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(w/2 + roadTop/2, horizonY);
+        ctx.lineTo(w/2 + roadBot/2 - 80, h);
+        ctx.stroke();
+        
+        // Road center dashes - white rectangles
+        ctx.fillStyle = '#ffffff';
+        const dashOff = (gameState.scrollY * 0.5) % 60;
+        for (let i = 0; i < 10; i++) {
+            const t = (i * 60 + dashOff) / 500;
+            if (t > 1) continue;
+            const perspY = horizonY + (h - horizonY) * t;
+            const dashW = 4 + t * 6;
+            const dashH = 20 + t * 35;
+            if (i % 2 === 0) {
+                ctx.fillRect(w/2 - dashW/2, perspY, dashW, Math.min(dashH, h - perspY));
+            }
+        }
+        
+        // ============================================
+        // DRAW FINISH LINE, CYCLIST AND NPC INSIDE WINDSHIELD CLIP
+        // Using real-world perspective physics
+        // ============================================
+        
+        const zone = checkBlindSpot();
+        const vis = zone === null;
+        
+        // Helper function: Convert world position to screen position
+        // The driver view shows the road from the truck's perspective
+        // Road center in world = WORLD_WIDTH/2 = 200
+        // Road center on screen = w/2 (center of windshield)
+        const worldToScreen = (worldX, worldY) => {
+            // World coordinates:
+            // - Road center X = 200 (WORLD_WIDTH/2)
+            // - Left lane center = 150, Right lane center = 250
+            // - Lower Y = further ahead (north)
+            
+            // The truck's current X position in world
+            const truckWorldX = truck.x + truck.lateralOffset;
+            
+            // Road center is always at screen center
+            // Objects are positioned relative to where the truck is looking
+            // If truck is in left lane (x=150), road center (200) appears to the right
+            // If truck is in right lane (x=250), road center (200) appears to the left
+            
+            const roadCenterWorld = CONFIG.WORLD_WIDTH / 2; // 200
+            
+            // Relative X from truck's viewpoint
+            // Positive = to the right of truck, Negative = to the left
+            const relX = worldX - truckWorldX;
+            
+            // Distance ahead of truck front
+            const truckFront = truck.y - truck.height/2;
+            const distAhead = truckFront - worldY; // Positive = ahead of truck
+            
+            // Only show things that are ahead of the truck
+            if (distAhead < 5) return null; // Too close or behind
+            
+            const maxDist = 400;
+            const t = Math.min(1, distAhead / maxDist); // 0 = close, 1 = far
+            
+            // Y position: close things at bottom, far things near horizon
+            const screenY = windshieldBottom - 40 - t * (windshieldBottom - horizonY - 60);
+            
+            // X position: perspective converges to center
+            // relX needs to be scaled by perspective and mapped to screen width
+            // At t=0 (close), full lateral displacement
+            // At t=1 (far), minimal lateral displacement (converges to horizon)
+            const perspectiveFactor = Math.max(0.15, 1 - t * 0.85);
+            
+            // Scale relX to screen pixels - road is about 200 units wide in world
+            // Windshield visible road width at close range is roughly w*0.7
+            const worldToScreenScale = (w * 0.6) / CONFIG.ROAD_WIDTH; // pixels per world unit
+            const screenX = w/2 + relX * perspectiveFactor * worldToScreenScale;
+            
+            // Scale: larger when close, smaller when far
+            const scale = Math.max(0.12, 1.4 - t * 1.2);
+            
+            return { x: screenX, y: screenY, scale: scale, t: t, distAhead: distAhead };
+        };
+        
+        // FINISH LINE in driver view - rendered as ground marking in perspective
+        // Only shows when close to the end (>85% progress)
+        if (gameState.progress > 0.85) {
+            const finishWorldY = truck.y - 300 + (gameState.progress - 0.85) * 2000;
+            const finishScreenPos = worldToScreen(CONFIG.WORLD_WIDTH/2, finishWorldY);
+            
+            if (finishScreenPos && finishScreenPos.y > horizonY + 10 && finishScreenPos.y < windshieldBottom - 20) {
+                const fy = finishScreenPos.y;
+                const fscale = finishScreenPos.scale;
+                const t = finishScreenPos.t; // 0 = close, 1 = far
+                
+                // Road edges at this depth (using same perspective as road)
+                const roadTopWidth = w * 0.35;
+                const roadBotWidth = w * 1.6;
+                const roadWidthAtFinish = roadTopWidth + (roadBotWidth - roadTopWidth) * (1 - t);
+                
+                // Checkered pattern - drawn as trapezoids on the ground
+                const numSquares = 16;
+                const squareWorldDepth = 8 * fscale;
+                
+                for (let row = 0; row < 2; row++) {
+                    const rowFrontY = fy + row * squareWorldDepth;
+                    const rowBackY = fy + (row + 1) * squareWorldDepth;
+                    
+                    const frontWidth = roadWidthAtFinish;
+                    const backWidth = roadWidthAtFinish * 0.95;
+                    
+                    const frontLeft = w/2 - frontWidth/2;
+                    const backLeft = w/2 - backWidth/2;
+                    
+                    const squareWidthFront = frontWidth / numSquares;
+                    const squareWidthBack = backWidth / numSquares;
+                    
+                    for (let i = 0; i < numSquares; i++) {
+                        ctx.fillStyle = (i + row) % 2 === 0 ? '#ffffff' : '#1a1a1a';
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(frontLeft + i * squareWidthFront, rowFrontY);
+                        ctx.lineTo(frontLeft + (i + 1) * squareWidthFront, rowFrontY);
+                        ctx.lineTo(backLeft + (i + 1) * squareWidthBack, rowBackY);
+                        ctx.lineTo(backLeft + i * squareWidthBack, rowBackY);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+                
+                // FINISH text
+                if (fscale > 0.2) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `bold ${Math.max(10, Math.floor(18 * fscale))}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('FINISH', w/2, fy - 4);
+                }
+            }
+        }
+        
+        // NPC Car in driver view
+        // NPC is always in the LEFT lane, passing the truck
+        if (npcCar.active && gameState.phase === 'playing') {
+            const screenPos = worldToScreen(npcCar.x, npcCar.y);
+            
+            if (screenPos && screenPos.y > horizonY && screenPos.y < windshieldBottom - 10) {
+                const scale = screenPos.scale;
+                const sx = screenPos.x;
+                const sy = screenPos.y;
+                
+                // Only draw if reasonably visible
+                if (scale > 0.12 && sx > windshieldMargin && sx < w - windshieldMargin) {
+                    const cw = 85 * scale;
+                    const ch = 60 * scale;
+                    
+                    // Car body - blue
+                    ctx.fillStyle = '#4a7cc4';
+                    ctx.beginPath();
+                    ctx.roundRect(sx - cw/2, sy - ch/2, cw, ch, cw * 0.15);
+                    ctx.fill();
+                    
+                    // Rear windshield
+                    ctx.fillStyle = '#c8d4dc';
+                    ctx.beginPath();
+                    ctx.roundRect(sx - cw * 0.32, sy - ch * 0.28, cw * 0.64, ch * 0.32, 3 * scale);
+                    ctx.fill();
+                    
+                    // Tail lights - red
+                    ctx.fillStyle = '#cc3333';
+                    ctx.beginPath();
+                    ctx.arc(sx - cw * 0.32, sy + ch * 0.28, cw * 0.09, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(sx + cw * 0.32, sy + ch * 0.28, cw * 0.09, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+        
+        // Cyclist in driver view
+        // Cyclist position depends entirely on where player moved them
+        if (vis && gameState.phase === 'playing') {
+            const screenPos = worldToScreen(cyclist.x, cyclist.y);
+            
+            if (screenPos && screenPos.y > horizonY + 20 && screenPos.y < windshieldBottom - 20) {
+                const scale = screenPos.scale;
+                const sx = screenPos.x;
+                const sy = screenPos.y;
+                
+                // Only draw if within windshield bounds
+                if (sx > windshieldMargin + 20 && sx < w - windshieldMargin - 20) {
+                    const sz = 90 * scale;
+                    
+                    // Rear wheel
+                    ctx.fillStyle = '#2a2a2a';
+                    ctx.beginPath();
+                    ctx.arc(sx, sy + sz * 0.35, sz * 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Bike frame
+                    ctx.strokeStyle = '#2a2a2a';
+                    ctx.lineWidth = Math.max(2, 4 * scale);
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy + sz * 0.08);
+                    ctx.lineTo(sx, sy + sz * 0.35);
+                    ctx.stroke();
+                    
+                    // Blue shirt/torso
+                    ctx.fillStyle = '#4a90d9';
+                    ctx.beginPath();
+                    ctx.ellipse(sx, sy + sz * 0.1, sz * 0.2, sz * 0.22, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Arms
+                    ctx.beginPath();
+                    ctx.ellipse(sx, sy + sz * 0.04, sz * 0.28, sz * 0.09, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Head with helmet
+                    ctx.fillStyle = '#1a1a1a';
+                    ctx.beginPath();
+                    ctx.arc(sx, sy - sz * 0.1, sz * 0.13, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+        
+        ctx.restore(); // End windshield clipping
+        
+        // ============================================
+        // DRAW FRAME ELEMENTS OUTSIDE WINDSHIELD
+        // ============================================
+        
+        // Top dark bar (roof)
+        ctx.fillStyle = '#2a2f34';
+        ctx.fillRect(0, 0, w, windshieldTop);
+        
+        // Dashboard at bottom
+        ctx.fillStyle = '#3a3f44';
+        ctx.beginPath();
+        ctx.moveTo(0, windshieldBottom - 10);
+        ctx.quadraticCurveTo(w/2, windshieldBottom + 30, w, windshieldBottom - 10);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Turn signal indicator on dashboard - LEFT or RIGHT
+        if (truck.turnSignal && Math.floor(gameState.time * 3) % 2 === 0) {
+            ctx.fillStyle = '#ffaa00';
+            ctx.beginPath();
+            if (truck.turnSignalDirection === 'right') {
+                // Right arrow on right side
+                ctx.moveTo(w - 60, h * 0.88);
+                ctx.lineTo(w - 35, h * 0.9);
+                ctx.lineTo(w - 60, h * 0.92);
+            } else {
+                // Left arrow on left side
+                ctx.moveTo(60, h * 0.88);
+                ctx.lineTo(35, h * 0.9);
+                ctx.lineTo(60, h * 0.92);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        // Update visibility display
+        const span = document.getElementById('cyclistVisibility');
+        span.textContent = vis ? 'VISÍVEL' : 'NÃO VEJO';
+        span.style.color = vis ? '#00ff00' : '#ff3333';
+        
+        // Driver message when cyclist disappears
+        const driverMsg = document.getElementById('driverMessage');
+        if (!vis && gameState.phase === 'playing') {
+            if (!gameState.lastBlindSpotState) {
+                gameState.driverMessageTimer = 2.5;
+            }
+        }
+        gameState.lastBlindSpotState = !vis;
+        
+        if (gameState.driverMessageTimer > 0) {
+            driverMsg.classList.add('active');
+        } else {
+            driverMsg.classList.remove('active');
+        }
+    }
+
+    function renderCyclistView() {
+        const ctx = cyclistCtx, w = cyclistCanvas.width, h = cyclistCanvas.height;
+        const scale = Math.min(w / CONFIG.WORLD_WIDTH, h / 350);
+        const offX = (w - CONFIG.WORLD_WIDTH * scale) / 2;
+        const camY = cyclist.y - 180;
+        
+        const toX = (wx) => offX + wx * scale;
+        const toY = (wy) => (wy - camY) * scale;
+        const toW = (ww) => ww * scale;
+        const toH = (wh) => wh * scale;
+        
+        // Background - muted sage green exactly like reference
+        ctx.fillStyle = '#7d8b7d';
+        ctx.fillRect(0, 0, w, h);
+        
+        const roadL = (CONFIG.WORLD_WIDTH - CONFIG.ROAD_WIDTH) / 2;
+        const roadR = roadL + CONFIG.ROAD_WIDTH;
+        
+        // Sidewalks - light warm gray like reference
+        ctx.fillStyle = '#b8b8b0';
+        ctx.fillRect(toX(roadL - CONFIG.SIDEWALK_WIDTH), 0, toW(CONFIG.SIDEWALK_WIDTH), h);
+        ctx.fillRect(toX(roadR), 0, toW(CONFIG.SIDEWALK_WIDTH), h);
+        
+        // Road surface - medium gray exactly like reference
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(toX(roadL), 0, toW(CONFIG.ROAD_WIDTH), h);
+        
+        // Road edge lines - solid white, thick
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(toX(roadL) - 2, 0, 4, h);
+        ctx.fillRect(toX(roadR) - 2, 0, 4, h);
+        
+        // Center dashed line - white rectangles
+        const cx = toX(CONFIG.WORLD_WIDTH / 2);
+        for (const m of roadMarkers) {
+            const sy = toY(m.y);
+            if (sy > -30 && sy < h + 30) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(cx - 3, sy, 6, 25);
+            }
+        }
+        
+        // START line
+        if (gameState.progress < 0.15) {
+            const sy = toY(280);
+            if (sy > 0 && sy < h) {
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '600 ' + Math.max(12, toH(14)) + 'px "Helvetica Neue", Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('START', w/2, sy - 8);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(toX(roadL), sy, toW(CONFIG.ROAD_WIDTH), 3);
+            }
+        }
+        
+        // Finish line - only shows when close to the end (>85% progress)
+        if (gameState.progress > 0.85) {
+            const finishWorldY = truck.y - 300 + (gameState.progress - 0.85) * 2000;
+            const fy = toY(finishWorldY);
+            
+            if (fy > -100 && fy < h + 100) {
+                const sq = toW(12), num = Math.ceil(CONFIG.ROAD_WIDTH / 12);
+                
+                for (let i = 0; i < num; i++) {
+                    for (let j = 0; j < 2; j++) {
+                        ctx.fillStyle = (i + j) % 2 === 0 ? '#ffffff' : '#1a1a1a';
+                        ctx.fillRect(toX(roadL + i * 12), fy + j * sq, sq + 1, sq + 1);
+                    }
+                }
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '600 ' + Math.max(12, toH(14)) + 'px "Helvetica Neue", Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('FINISH', w/2, fy - 8);
+            }
+        }
+        
+        const tcx = truck.x + truck.lateralOffset, tcy = truck.y;
+        const spots = getBlindSpotPolygons(tcx, tcy);
+        const baseA = 0.18, helpA = 0.5, curA = gameState.showHelp ? helpA : baseA;
+        
+        // Different colors for different danger levels
+        const zoneColors = { 
+            A: 'rgba(255, 80, 80, ' + (curA + 0.1) + ')',
+            B: 'rgba(255, 140, 80, ' + curA + ')',
+            C: 'rgba(255, 50, 50, ' + (curA + 0.15) + ')',
+            D: 'rgba(255, 140, 80, ' + curA + ')'
+        };
+        
+        for (const z in spots) {
+            const poly = spots[z];
+            ctx.fillStyle = zoneColors[z] || 'rgba(255, 100, 100, ' + curA + ')';
+            ctx.strokeStyle = 'rgba(255, 100, 100, ' + (curA + 0.3) + ')';
+            ctx.lineWidth = gameState.showHelp ? 3 : 1;
+            ctx.beginPath(); ctx.moveTo(toX(poly[0][0]), toY(poly[0][1]));
+            for (let i = 1; i < poly.length; i++) ctx.lineTo(toX(poly[i][0]), toY(poly[i][1]));
+            ctx.closePath(); ctx.fill();
+            if (gameState.showHelp) ctx.stroke();
+        }
+        
+        if (gameState.showHelp) {
+            ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+            // Label positions based on converted canvas coordinates
+            // Using the same convert function logic as getBlindSpotPolygons
+            const scaleX = CONFIG.TRUCK_WIDTH / 176;
+            const scaleY = CONFIG.TRUCK_HEIGHT / 531;
+            const labs = { 
+                A: [tcx + (504 - 504) * scaleX, tcy + (100 - 520.5) * scaleY],  // Above front zone
+                B: [tcx + (150 - 504) * scaleX, tcy + (500 - 520.5) * scaleY],       // Left of B triangle
+                C: [tcx + (900 - 504) * scaleX, tcy + (500 - 520.5) * scaleY],       // Right of C triangle
+                D: [tcx + (504 - 504) * scaleX, tcy + (900 - 520.5) * scaleY]        // Below D square
+            };
+            for (const z in labs) {
+                if (spots[z]) ctx.fillText(z, toX(labs[z][0]), toY(labs[z][1]));
+            }
+        }
+        
+        // NPC Car - Blue sedan like reference image (top-down view)
+        if (npcCar.active) {
+            const sx = toX(npcCar.x), sy = toY(npcCar.y), cw = toW(npcCar.width), ch = toH(npcCar.height);
+            
+            // Car body - blue like reference (#4a7cc4)
+            ctx.fillStyle = '#4a7cc4';
+            ctx.beginPath();
+            ctx.roundRect(sx - cw/2, sy - ch/2, cw, ch, cw * 0.2);
+            ctx.fill();
+            
+            // Front windshield (trapezoid shape - top of car)
+            ctx.fillStyle = '#c8d4dc';
+            ctx.beginPath();
+            ctx.moveTo(sx - cw * 0.3, sy - ch * 0.35);
+            ctx.lineTo(sx + cw * 0.3, sy - ch * 0.35);
+            ctx.lineTo(sx + cw * 0.35, sy - ch * 0.1);
+            ctx.lineTo(sx - cw * 0.35, sy - ch * 0.1);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Rear windshield
+            ctx.beginPath();
+            ctx.moveTo(sx - cw * 0.3, sy + ch * 0.35);
+            ctx.lineTo(sx + cw * 0.3, sy + ch * 0.35);
+            ctx.lineTo(sx + cw * 0.35, sy + ch * 0.15);
+            ctx.lineTo(sx - cw * 0.35, sy + ch * 0.15);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Side mirrors - dark gray
+            ctx.fillStyle = '#3a4a5a';
+            ctx.beginPath();
+            ctx.ellipse(sx - cw/2 - 3, sy - ch * 0.1, 4, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(sx + cw/2 + 3, sy - ch * 0.1, 4, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Headlights (front - white)
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(sx - cw * 0.3, sy - ch/2 + 4, 4, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(sx + cw * 0.3, sy - ch/2 + 4, 4, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // TRUCK - Exact style from reference image (top-down view)
+        const tsx = toX(truck.x + truck.lateralOffset), tsy = toY(truck.y), tw = toW(truck.width), th = toH(truck.height);
+        
+        // Main trailer body - dark gray (#5a5f64)
+        ctx.fillStyle = '#5a5f64';
+        ctx.fillRect(tsx - tw/2, tsy - th/2, tw, th);
+        
+        // Cab section (front) - slightly darker with rounded top corners
+        const cabH = th * 0.12;
+        ctx.fillStyle = '#4a5054';
+        ctx.beginPath();
+        // Draw cab with only top corners rounded (manual path)
+        const cabX = tsx - tw/2 + 3;
+        const cabY = tsy - th/2;
+        const cabW = tw - 6;
+        const cabR = 6;
+        ctx.moveTo(cabX + cabR, cabY);
+        ctx.lineTo(cabX + cabW - cabR, cabY);
+        ctx.quadraticCurveTo(cabX + cabW, cabY, cabX + cabW, cabY + cabR);
+        ctx.lineTo(cabX + cabW, cabY + cabH);
+        ctx.lineTo(cabX, cabY + cabH);
+        ctx.lineTo(cabX, cabY + cabR);
+        ctx.quadraticCurveTo(cabX, cabY, cabX + cabR, cabY);
+        ctx.closePath();
+        ctx.fill();
+        
+        // White stripe on cab (windshield area)
+        ctx.fillStyle = '#c8d0d4';
+        ctx.fillRect(tsx - tw/2 + 8, tsy - th/2 + 4, tw - 16, 5);
+        
+        // Second white stripe below cab
+        ctx.fillRect(tsx - tw/2 + 5, tsy - th/2 + cabH + 3, tw - 10, 4);
+        
+        // Rear section details
+        const rearY = tsy + th/2 - th * 0.08;
+        ctx.fillStyle = '#c8d0d4';
+        ctx.fillRect(tsx - tw/2 + 5, rearY, tw - 10, 4);
+        
+        // Rear lights (small rectangles)
+        ctx.fillStyle = '#d4d8dc';
+        ctx.fillRect(tsx - tw/2 + 8, tsy + th/2 - 8, 8, 5);
+        ctx.fillRect(tsx + tw/2 - 16, tsy + th/2 - 8, 8, 5);
+        
+        // Side mirrors - small dark rectangles sticking out
+        ctx.fillStyle = '#4a5054';
+        ctx.fillRect(tsx - tw/2 - 8, tsy - th/2 + cabH/2 - 3, 10, 8);
+        ctx.fillRect(tsx + tw/2 - 2, tsy - th/2 + cabH/2 - 3, 10, 8);
+        
+        // Wheels - dark gray rectangles on sides
+        ctx.fillStyle = '#3a3a3a';
+        const wheelW = toW(6), wheelH = toH(12);
+        
+        // Front wheels
+        ctx.fillRect(tsx - tw/2 - wheelW + 2, tsy - th/2 + cabH + 8, wheelW, wheelH);
+        ctx.fillRect(tsx + tw/2 - 2, tsy - th/2 + cabH + 8, wheelW, wheelH);
+        
+        // Rear wheels
+        ctx.fillRect(tsx - tw/2 - wheelW + 2, tsy + th/2 - wheelH - 15, wheelW, wheelH);
+        ctx.fillRect(tsx + tw/2 - 2, tsy + th/2 - wheelH - 15, wheelW, wheelH);
+        
+        // Turn signal - shows on appropriate side based on direction
+        if (truck.turnSignal && Math.floor(gameState.time * 3) % 2 === 0) {
+            ctx.fillStyle = '#ffaa00';
+            ctx.beginPath();
+            if (truck.turnSignalDirection === 'right') {
+                // Right side signal
+                ctx.arc(tsx + tw/2 + 3, tsy - th/2 + cabH/2, 4, 0, Math.PI * 2);
+            } else {
+                // Left side signal
+                ctx.arc(tsx - tw/2 - 3, tsy - th/2 + cabH/2, 4, 0, Math.PI * 2);
+            }
+            ctx.fill();
+        }
+        
+        // CYCLIST - Exact style from reference image (seen from behind)
+        const csx = toX(cyclist.x), csy = toY(cyclist.y), csw = toW(cyclist.width), csh = toH(cyclist.height);
+        
+        // Bike rear wheel (lower)
+        ctx.fillStyle = '#2a2a2a';
+        ctx.beginPath();
+        ctx.arc(csx, csy + csh * 0.35, csw * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Bike frame - thin dark line connecting wheels
+        ctx.strokeStyle = '#2a2a2a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(csx, csy - csh * 0.05);
+        ctx.lineTo(csx, csy + csh * 0.35);
+        ctx.stroke();
+        
+        // Bike front wheel (upper, smaller - perspective)
+        ctx.fillStyle = '#2a2a2a';
+        ctx.beginPath();
+        ctx.arc(csx, csy - csh * 0.08, csw * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Blue shirt/torso - exact blue from reference (#4a90d9)
+        ctx.fillStyle = '#4a90d9';
+        ctx.beginPath();
+        ctx.ellipse(csx, csy + csh * 0.08, csw * 0.48, csh * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Arms extending horizontally
+        ctx.fillStyle = '#4a90d9';
+        ctx.beginPath();
+        ctx.ellipse(csx, csy + csh * 0.03, csw * 0.6, csh * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Head - black/dark (seen from behind with helmet)
+        ctx.fillStyle = '#1a1a1a';
+        ctx.beginPath();
+        ctx.arc(csx, csy - csh * 0.1, csw * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        
+        if (gameState.showHelp) {
+            ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(10, h - 100, 200, 90);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'left';
+            ctx.fillText('🔍 MODO AJUDA ATIVO', 20, h - 80);
+            ctx.font = '11px Arial'; ctx.fillStyle = '#ff8888';
+            ctx.fillText('Áreas vermelhas = Pontos Cegos', 20, h - 62);
+            ctx.fillStyle = '#ff6666'; ctx.fillText('A (frontal) e C (direita) = PERIGO!', 20, h - 46);
+            ctx.fillStyle = '#ffaa88'; ctx.fillText('B (esquerda) e D (traseira)', 20, h - 30);
+            ctx.fillStyle = '#aaa'; ctx.fillText('Pressione H para ocultar', 20, h - 14);
+        }
+        
+        // Safety warning display
+        if (gameState.safetyWarning && gameState.safetyWarningTimer > 0) {
+            const alpha = Math.min(1, gameState.safetyWarningTimer / 0.5);
+            ctx.fillStyle = 'rgba(255, 200, 0, ' + (0.9 * alpha) + ')';
+            ctx.fillRect(w/2 - 160, 10, 320, 35);
+            ctx.strokeStyle = 'rgba(255, 150, 0, ' + alpha + ')';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(w/2 - 160, 10, 320, 35);
+            ctx.fillStyle = 'rgba(0, 0, 0, ' + alpha + ')';
+            ctx.font = 'bold 11px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(gameState.safetyWarning, w/2, 32);
+        }
+        
+        document.getElementById('helpIndicator').textContent = gameState.showHelp ? '[H] Ocultar zonas' : '[H] Destacar zonas';
+        document.getElementById('helpIndicator').style.background = gameState.showHelp ? 'rgba(255,100,100,0.7)' : 'rgba(0,0,0,0.7)';
+    }
+
+    function update(dt) {
+        if (gameState.phase !== 'playing') return;
+        
+        gameState.time += dt;
+        gameState.progress = Math.min(1, gameState.time / CONFIG.GAME_DURATION);
+        
+        // Decrement driver message timer
+        if (gameState.driverMessageTimer > 0) gameState.driverMessageTimer -= dt;
+        
+        // Variable truck speed
+        const speedVar = 1 + Math.sin(gameState.time * 0.5) * 0.15 + Math.sin(gameState.time * 2.1) * 0.05;
+        gameState.currentTruckSpeed = CONFIG.BASE_SCROLL_SPEED * speedVar;
+
+        const ws = gameState.currentTruckSpeed * dt;
+        gameState.scrollY += ws;
+        
+        for (const m of roadMarkers) { m.y += ws; if (m.y > cyclist.y + 300) m.y -= MARKER_SPACING * roadMarkers.length; }
+        
+        // World moves back (truck and cyclist move forward in the world)
+        truck.y -= ws; 
+        cyclist.y -= ws;
+        
+        // NPC CAR PHYSICS:
+        // The NPC car is in the same world as truck/cyclist
+        // It also needs to move with the world scroll (like everything else)
+        // BUT it has its own speed which is FASTER than the truck
+        // So: move with world + extra speed to overtake
+        if (npcCar.active) {
+            // First, move with the world like everything else
+            npcCar.y -= ws;
+            // Then add extra speed - NPC is faster than truck, so it catches up
+            // This extra speed is the DIFFERENCE between NPC speed and truck speed
+            const extraSpeed = (CONFIG.NPC_CAR_SPEED - gameState.currentTruckSpeed) * dt;
+            // Since higher y = behind, and we want NPC to move forward (catch up), subtract
+            // But wait - NPC speed should be > truck speed for overtaking
+            // Let's make NPC speed 50% faster than truck
+            const npcExtraSpeed = gameState.currentTruckSpeed * 0.5 * dt;
+            npcCar.y -= npcExtraSpeed;
+        }
+        
+        // Cyclist controls
+        let tvx = 0;
+        if (gameState.keys.left) tvx = -CONFIG.CYCLIST_LATERAL_SPEED;
+        if (gameState.keys.right) tvx = CONFIG.CYCLIST_LATERAL_SPEED;
+        cyclist.vx = cyclist.vx * CONFIG.CYCLIST_INERTIA + tvx * (1 - CONFIG.CYCLIST_INERTIA);
+        cyclist.x += cyclist.vx * dt;
+        
+        const rl = (CONFIG.WORLD_WIDTH - CONFIG.ROAD_WIDTH) / 2 + cyclist.width/2 + 5;
+        const rr = (CONFIG.WORLD_WIDTH + CONFIG.ROAD_WIDTH) / 2 - cyclist.width/2 - 5;
+        cyclist.x = Math.max(rl, Math.min(rr, cyclist.x));
+        
+        if (gameState.keys.up) cyclist.y -= CONFIG.CYCLIST_VERTICAL_SPEED * dt;
+        if (gameState.keys.down) cyclist.y += CONFIG.CYCLIST_VERTICAL_SPEED * 0.7 * dt;
+        
+        cyclist.y = Math.max(truck.y - 350, Math.min(truck.y + 250, cyclist.y));
+        
+        // Safety warnings - check cyclist position relative to traffic
+        gameState.safetyWarningTimer -= dt;
+        const truckX = truck.x + truck.lateralOffset;
+        const roadCenter = CONFIG.WORLD_WIDTH / 2;
+        const rightLanePosition = roadCenter + CONFIG.LANE_WIDTH / 4; // Safe position in right lane
+        
+        // Cyclist should stay in the RIGHT portion of the road
+        const isNotInRightLane = cyclist.x < roadCenter + 10; // Not safely in right lane
+        const isLeftOfTruck = cyclist.x < truckX - CONFIG.TRUCK_WIDTH / 2 - 10;
+        const isInMiddleOfRoad = cyclist.x < roadCenter + 30 && cyclist.x > roadCenter - 30;
+        const isAheadOfTruck = cyclist.y < truck.y - CONFIG.TRUCK_HEIGHT / 2;
+        const isNearTruck = Math.abs(cyclist.y - truck.y) < CONFIG.TRUCK_HEIGHT * 1.5;
+        
+        // Warning: Cyclist leaving the right lane - should always stay far right
+        if (isNotInRightLane && isNearTruck && gameState.safetyWarningTimer <= 0) {
+            if (gameState.lastSafetyWarning !== 'not_right') {
+                gameState.safetyWarning = '⚠️ ATENÇÃO: Mantenha-se sempre no canto DIREITO da via!';
+                gameState.safetyWarningTimer = 3.5;
+                gameState.lastSafetyWarning = 'not_right';
+            }
+        }
+        
+        // Warning: In middle of road in front of vehicles
+        if (isInMiddleOfRoad && isAheadOfTruck && gameState.safetyWarningTimer <= 0) {
+            if (gameState.lastSafetyWarning !== 'middle_road') {
+                gameState.safetyWarning = '⚠️ RISCO: Não ande no meio da pista! Fique à DIREITA.';
+                gameState.safetyWarningTimer = 3;
+                gameState.lastSafetyWarning = 'middle_road';
+            }
+        }
+        
+        // Warning: Overtaking on the left of a truck - very dangerous!
+        if (isLeftOfTruck && !isAheadOfTruck && cyclist.y < truck.y + CONFIG.TRUCK_HEIGHT / 2) {
+            if (gameState.lastSafetyWarning !== 'left_overtake' && gameState.safetyWarningTimer <= 0) {
+                gameState.safetyWarning = '⚠️ PERIGO: Nunca ultrapasse caminhões pela esquerda!';
+                gameState.safetyWarningTimer = 3;
+                gameState.lastSafetyWarning = 'left_overtake';
+            }
+        }
+        
+        // Warning: Too close in front
+        if (isAheadOfTruck && Math.abs(cyclist.x - truckX) < CONFIG.TRUCK_WIDTH && 
+            cyclist.y > truck.y - CONFIG.TRUCK_HEIGHT - 30 && gameState.safetyWarningTimer <= 0) {
+            if (gameState.lastSafetyWarning !== 'too_close_front') {
+                gameState.safetyWarning = '⚠️ PERIGO: Você está muito próximo da frente do caminhão!';
+                gameState.safetyWarningTimer = 2.5;
+                gameState.lastSafetyWarning = 'too_close_front';
+            }
+        }
+        
+        // Clear warning when cyclist returns to right lane
+        if (!isNotInRightLane && (gameState.lastSafetyWarning === 'not_right' || 
+            gameState.lastSafetyWarning === 'middle_road' || gameState.lastSafetyWarning === 'left_overtake')) {
+            gameState.lastSafetyWarning = '';
+        }
+        
+        // =====================================================
+        // TRUCK MOVEMENT LOGIC - Realistic lane changes with turn signals
+        // =====================================================
+        // Lane positions (lateralOffset values):
+        // - LEFT lane: 0 (truck.x = 150)
+        // - RIGHT lane: LANE_WIDTH = 100 (truck.x = 250)
+        //
+        // Rules:
+        // - Truck only needs to give way if it's in the LEFT lane
+        // - If already in RIGHT lane when NPC comes, stay there (no signal needed)
+        // - Only signal when actually changing lanes
+        
+        const LEFT_LANE = 0;
+        const RIGHT_LANE = CONFIG.LANE_WIDTH; // 100
+        const LANE_CHANGE_SPEED = 60;
+        
+        // Check which lane truck is currently in
+        const isInLeftLane = truck.lateralOffset < RIGHT_LANE / 2; // Less than 50 = left lane
+        const isInRightLane = truck.lateralOffset > RIGHT_LANE / 2; // More than 50 = right lane
+        
+        let targetOffset = truck.lateralOffset; // Default: stay where you are
+        let shouldSignal = false;
+        let signalDirection = 'right';
+        
+        // Phase 1: Start in left, move to right (0-4s)
+        if (gameState.time < 1.5) {
+            targetOffset = LEFT_LANE;
+            shouldSignal = true;
+            signalDirection = 'right';
+        } else if (gameState.time < 3.5) {
+            targetOffset = RIGHT_LANE;
+            shouldSignal = truck.lateralOffset < RIGHT_LANE - 5; // Signal only while moving
+            signalDirection = 'right';
+        }
+        // Phase 2: In right, move back to left (3.5-8s) to be ready for NPC
+        else if (gameState.time < 4.5) {
+            targetOffset = RIGHT_LANE;
+            shouldSignal = true;
+            signalDirection = 'left';
+        } else if (gameState.time < 7) {
+            targetOffset = LEFT_LANE;
+            shouldSignal = truck.lateralOffset > 5; // Signal only while moving
+            signalDirection = 'left';
+        }
+        // Phase 3: In left lane, waiting for NPC
+        else if (gameState.time < CONFIG.EVENT1_TIME) {
+            targetOffset = LEFT_LANE;
+            shouldSignal = false;
+        }
+        // Phase 4: NPC approaching - only move right if in left lane!
+        else if (npcCar.active) {
+            if (isInLeftLane) {
+                // Need to move to right lane to give way
+                targetOffset = RIGHT_LANE;
+                shouldSignal = truck.lateralOffset < RIGHT_LANE - 5;
+                signalDirection = 'right';
+            } else {
+                // Already in right lane - stay there, no signal needed
+                targetOffset = RIGHT_LANE;
+                shouldSignal = false;
+            }
+        }
+        // Phase 5: After NPC passes, stay in right lane
+        else if (gameState.time < CONFIG.EVENT2_TIME) {
+            targetOffset = RIGHT_LANE;
+            shouldSignal = false;
+        }
+        
+        // NPC Car spawning
+        if (gameState.time >= CONFIG.EVENT1_TIME && !npcCar.active) { 
+            npcCar.active = true; 
+            npcCar.x = CONFIG.WORLD_WIDTH/2 - CONFIG.LANE_WIDTH/2; // Left lane = 150
+            npcCar.y = truck.y + 350;
+        }
+        
+        // NPC disappears when far ahead
+        if (npcCar.active && npcCar.y < truck.y - 400) {
+            npcCar.active = false;
+        }
+        
+        // Move truck toward target
+        if (gameState.time < CONFIG.EVENT2_TIME) {
+            if (truck.lateralOffset < targetOffset - 1) {
+                truck.lateralOffset += LANE_CHANGE_SPEED * dt;
+                truck.lateralOffset = Math.min(truck.lateralOffset, targetOffset);
+            } else if (truck.lateralOffset > targetOffset + 1) {
+                truck.lateralOffset -= LANE_CHANGE_SPEED * dt;
+                truck.lateralOffset = Math.max(truck.lateralOffset, targetOffset);
+            }
+            
+            truck.turnSignal = shouldSignal;
+            truck.turnSignalDirection = signalDirection;
+        }
+        
+        // Event 2: Gentle curve to the right (simulating right turn approach)
+        // Truck is already in right lane, just does a slight curve
+        if (gameState.time >= CONFIG.EVENT2_TIME - 3 && gameState.time < CONFIG.EVENT2_TIME) {
+            truck.turnSignal = true;
+            truck.turnSignalDirection = 'right';
+        }
+        if (gameState.time >= CONFIG.EVENT2_TIME && gameState.time < CONFIG.EVENT2_END_TIME) {
+            truck.turning = true;
+            truck.turnSignal = true;
+            truck.turnSignalDirection = 'right';
+            // Stay in right lane, maybe slight movement but not off the road
+            const tp = (gameState.time - CONFIG.EVENT2_TIME) / (CONFIG.EVENT2_END_TIME - CONFIG.EVENT2_TIME);
+            // Small curve within the lane, max 15 units extra
+            const curveOffset = Math.sin(tp * Math.PI) * 15;
+            const targetWithCurve = RIGHT_LANE + curveOffset;
+            truck.lateralOffset += (targetWithCurve - truck.lateralOffset) * 0.1;
+        } else if (gameState.time >= CONFIG.EVENT2_END_TIME) { 
+            truck.turning = false; 
+            truck.turnSignal = false;
+            // Smoothly return to right lane center
+            truck.lateralOffset += (RIGHT_LANE - truck.lateralOffset) * 0.08;
+        }
+        
+        // Blind spot detection
+        const zone = checkBlindSpot();
+        const inBS = zone !== null;
+        const db = document.getElementById('dangerBorder'), wt = document.getElementById('warningText');
+        const tl = document.getElementById('timerLabel'), tb = document.getElementById('dangerTimerBar'), tf = document.getElementById('dangerTimerFill');
+        
+        if (inBS) {
+            gameState.dangerTime += dt * CONFIG.DANGER_ACCUMULATION_RATE;
+            if (!gameState.wasInBlindSpot) gameState.wasInBlindSpot = true;
+            db.classList.add('active'); wt.classList.add('active'); tl.style.display = 'block'; tb.style.display = 'block';
+            const names = { A: 'PONTO CEGO FRONTAL', B: 'PONTO CEGO ESQUERDO', C: 'PONTO CEGO DIREITO - PERIGO!', D: 'PONTO CEGO TRASEIRO' };
+            wt.innerHTML = '⚠️ VOCÊ ESTÁ INVISÍVEL ⚠️<br><small>' + names[zone] + '</small>';
+        } else {
+            if (gameState.dangerTime > 0) gameState.dangerTime = Math.max(0, gameState.dangerTime - dt * CONFIG.DANGER_DECAY_RATE);
+            if (gameState.wasInBlindSpot) { gameState.blindSpotExits++; gameState.wasInBlindSpot = false; }
+            db.classList.remove('active'); wt.classList.remove('active');
+            tl.style.display = gameState.dangerTime > 0 ? 'block' : 'none';
+            tb.style.display = gameState.dangerTime > 0 ? 'block' : 'none';
+        }
+        
+        const dp = (gameState.dangerTime / CONFIG.MAX_DANGER_TIME) * 100;
+        tf.style.width = Math.min(100, dp) + '%';
+        tf.style.background = dp > 66 ? 'linear-gradient(90deg, #ff0000, #cc0000)' : dp > 33 ? 'linear-gradient(90deg, #ff6600, #ff0000)' : 'linear-gradient(90deg, #ffaa00, #ff6600)';
+        
+        // Collision detection
+        // Cyclist vs Truck
+        if (checkCollision(cyclist, { x: truck.x + truck.lateralOffset, y: truck.y, width: truck.width, height: truck.height })) { 
+            endGame(false, 'collision_truck'); 
+            return; 
+        }
+        
+        // Cyclist vs NPC - only count if NPC is within visible/reachable range
+        // NPC starts far ahead, so collision only possible after it enters play area
+        if (npcCar.active) {
+            const npcDistance = Math.abs(cyclist.y - npcCar.y);
+            // Only check collision if cyclist could have seen and avoided NPC
+            // (NPC must be within reasonable distance, not just spawned)
+            if (npcDistance < 300 && checkCollision(cyclist, npcCar)) {
+                endGame(false, 'collision_npc');
+                return;
+            }
+        }
+        
+        // Game over conditions
+        if (gameState.dangerTime >= CONFIG.MAX_DANGER_TIME) { endGame(false, 'blindspot'); return; }
+        if (gameState.progress >= 1) { endGame(true); return; }
+        
+        document.getElementById('progressDisplay').textContent = Math.floor(gameState.progress * 100) + '%';
+        document.getElementById('gameStats').textContent = 'Tempo: ' + gameState.time.toFixed(1) + 's | Invisível: ' + gameState.dangerTime.toFixed(1) + 's';
+    }
+
+    function endGame(victory, reason = '') {
+        gameState.phase = victory ? 'victory' : 'defeat';
+        document.getElementById('dangerBorder').classList.remove('active');
+        document.getElementById('warningText').classList.remove('active');
+        document.getElementById('driverMessage').classList.remove('active');
+        
+        const ov = document.createElement('div');
+        ov.className = 'result-overlay ' + (victory ? 'victory' : 'defeat');
+        ov.id = 'resultOverlay';
+        
+        let t, m;
+        if (victory) { 
+            t = '🏆 CHEGADA SEGURA!'; 
+            m = '"Invisível não significa seguro. Mas você soube se proteger."'; 
+        } else if (reason === 'collision_truck') { 
+            t = '💥 ACIDENTE COM CAMINHÃO!'; 
+            m = '"O motorista não te viu. Mas a culpa não era só dele."'; 
+        } else if (reason === 'collision_npc') {
+            t = '💥 ACIDENTE COM CARRO!';
+            m = '"Atenção no trânsito não é só com caminhões."';
+        } else { 
+            t = '💀 INVISÍVEL POR TEMPO DEMAIS'; 
+            m = '"Você não vê o perigo. Mas o perigo existe."'; 
+        }
+        
+        ov.innerHTML = '<h1>' + t + '</h1><div class="stats"><p>⏱️ Tempo invisível: ' + gameState.dangerTime.toFixed(1) + 's / ' + CONFIG.MAX_DANGER_TIME + 's</p><p>🔄 Vezes no ponto cego: ' + (gameState.blindSpotExits + (gameState.wasInBlindSpot ? 1 : 0)) + '</p><p>📊 Progresso: ' + Math.floor(gameState.progress * 100) + '%</p></div><div class="message">' + m + '</div><div class="restart-prompt">Pressione <strong>R</strong> para reiniciar<br><small>ou <strong>T</strong> para ver o tutorial novamente</small></div>';
+        document.getElementById('gameContainer').appendChild(ov);
+    }
+
+    function handleKeyDown(e) {
+        if (e.key === 'ArrowLeft') { gameState.keys.left = true; e.preventDefault(); }
+        if (e.key === 'ArrowRight') { gameState.keys.right = true; e.preventDefault(); }
+        if (e.key === 'ArrowUp') { gameState.keys.up = true; e.preventDefault(); }
+        if (e.key === 'ArrowDown') { gameState.keys.down = true; e.preventDefault(); }
+        if (e.key === 'h' || e.key === 'H') gameState.showHelp = !gameState.showHelp;
+        if (e.key === 'r' || e.key === 'R') resetGame();
+        if (e.key === 't' || e.key === 'T') showTutorial();
+        if (e.key === 'Enter' && gameState.phase === 'menu') startCountdown();
+    }
+
+    function handleKeyUp(e) {
+        if (e.key === 'ArrowLeft') gameState.keys.left = false;
+        if (e.key === 'ArrowRight') gameState.keys.right = false;
+        if (e.key === 'ArrowUp') gameState.keys.up = false;
+        if (e.key === 'ArrowDown') gameState.keys.down = false;
+    }
+
+    function setupTouchControls() {
+        const add = (btn, key) => {
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); gameState.keys[key] = true; });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); gameState.keys[key] = false; });
+            btn.addEventListener('touchcancel', (e) => { e.preventDefault(); gameState.keys[key] = false; });
+        };
+        add(document.getElementById('btnLeft'), 'left');
+        add(document.getElementById('btnRight'), 'right');
+        add(document.getElementById('btnAccel'), 'up');
+        add(document.getElementById('btnBrake'), 'down');
+        document.getElementById('overlay').addEventListener('touchstart', () => { if (gameState.phase === 'menu') startCountdown(); });
+    }
+
+    function startCountdown() {
+        gameState.phase = 'countdown';
+        document.getElementById('overlay').style.display = 'none';
+        const cd = document.getElementById('countdown');
+        cd.style.display = 'block'; gameState.countdownValue = 3;
+        function tick() {
+            if (gameState.countdownValue > 0) { cd.textContent = gameState.countdownValue; cd.style.color = '#fff'; gameState.countdownValue--; setTimeout(tick, 1000); }
+            else { cd.textContent = 'GO!'; cd.style.color = '#00ff00'; setTimeout(() => { cd.style.display = 'none'; gameState.phase = 'playing'; }, 500); }
+        }
+        tick();
+    }
+    
+    function showTutorial() {
+        const ro = document.getElementById('resultOverlay'); if (ro) ro.remove();
+        document.getElementById('overlay').style.display = 'none';
+        document.getElementById('tutorialOverlay').style.display = 'flex';
+        currentTutPage = 1;
+        document.querySelectorAll('.tutorial-page').forEach(p => p.classList.remove('active'));
+        document.getElementById('tutPage1').classList.add('active');
+    }
+
+    function resetGame() {
+        const ro = document.getElementById('resultOverlay'); if (ro) ro.remove();
+        Object.assign(gameState, { phase: 'menu', time: 0, dangerTime: 0, blindSpotExits: 0, wasInBlindSpot: false, showHelp: false, scrollY: 0, progress: 0, keys: { left: false, right: false, up: false, down: false }, currentTruckSpeed: CONFIG.BASE_SCROLL_SPEED, driverMessageTimer: 0, lastBlindSpotState: false });
+        Object.assign(truck, { x: CONFIG.WORLD_WIDTH/2 - CONFIG.LANE_WIDTH/2, y: 100, lateralOffset: 0, turning: false, turnSignal: false, turnSignalDirection: 'right', blockedByNpc: false, targetLane: 'left' });
+        Object.assign(cyclist, { x: CONFIG.WORLD_WIDTH/2 + CONFIG.LANE_WIDTH/2, y: 220, vx: 0, vy: 0 });
+        Object.assign(npcCar, { active: false, y: -100 });
+        initRoadMarkers();
+        document.getElementById('dangerBorder').classList.remove('active');
+        document.getElementById('warningText').classList.remove('active');
+        document.getElementById('driverMessage').classList.remove('active');
+        document.getElementById('timerLabel').style.display = 'none';
+        document.getElementById('dangerTimerBar').style.display = 'none';
+        document.getElementById('dangerTimerFill').style.width = '0%';
+        document.getElementById('progressDisplay').textContent = '0%';
+        document.getElementById('gameStats').textContent = '';
+        document.getElementById('countdown').style.display = 'none';
+        document.getElementById('overlay').style.display = 'flex';
+        document.getElementById('tutorialOverlay').style.display = 'none';
+    }
+
+    let lastTime = 0;
+    function gameLoop(ts) {
+        try {
+            const dt = Math.min((ts - lastTime) / 1000, 0.1); 
+            lastTime = ts;
+            update(dt); 
+            renderDriverView(); 
+            renderCyclistView();
+        } catch (e) {
+            console.error('Game loop error:', e);
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    function init() {
+        try {
+            resizeCanvases(); 
+            initRoadMarkers();
+            window.addEventListener('resize', resizeCanvases);
+            window.addEventListener('keydown', handleKeyDown);
+            window.addEventListener('keyup', handleKeyUp);
+            setupTouchControls();
+            requestAnimationFrame(gameLoop);
+        } catch (e) {
+            console.error('Init error:', e);
+        }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+    </script>
+</body>
+</html>
